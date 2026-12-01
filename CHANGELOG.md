@@ -10,6 +10,7 @@
 - Live input, fixed: the panel could not list cameras and microphones ("panel error"), so capture devices did not work in 0.1.0.
 - Needs attention: filter buttons with counts in Problem files (All, Serious, Warning and each type of problem in the list), and a "Next air date" column (saved playlists from today to 6 days ahead). The soonest date is first, then serious problems before warnings.
 - The install files have new names, so the uninstaller can't be started by mistake: `1 - INSTALL.cmd`, `2 - UPDATE.cmd` and `maintenance\UNINSTALL.cmd`. An update from 0.1.0 moves the old three files into the backup folder.
+- README: minimum and recommended CPU and RAM for 1080p25 playout with transcoding, based on a measurement.
 - New texts in all languages (machine-translated).
 
 ## 0.1.0 (2026-11-11)

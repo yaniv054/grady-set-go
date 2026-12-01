@@ -23,6 +23,19 @@ Created by Yaniv Grady. MIT License (see `LICENSE`). **Status: 0.1.1.** It is te
 - An internet connection for the first install.
 - A folder of video files to play out (local disk or network share; the panel only reads it).
 
+### System requirements
+
+For playout of one channel at **1080p25, transcoded** on the CPU (every clip is decoded and encoded again: libx264 preset `faster`, 1920x1080, 25 fps, constant 6000 kbit/s, HLS). These rows are not for copy mode, which was not measured.
+
+| | Minimum | Recommended |
+| --- | --- | --- |
+| CPU | 4 cores / 8 threads, with the per-core speed of a 12th-generation Intel Core i5 (estimated, not tested) | 6 cores / 12 threads, Intel Core i5-12400 or faster |
+| RAM | 8 GB | 16 GB |
+
+Measured for about 5 minutes on an Intel Core i5-12400 (6 cores / 12 threads): ffplayout used about 35% of the whole CPU on average and 41% at peak, and about 0.5 GB of RAM. The panel used almost no CPU and up to about 80 MB of RAM. The RAM rows add room for Windows and other programs. The load depends on the clips. More outputs, a larger picture, a higher frame rate, a slower preset or other programs on the same PC need more.
+
+### Software
+
 The installer gets these for you. To install them by hand instead, see the last section.
 
 | Program | Why | Source |
