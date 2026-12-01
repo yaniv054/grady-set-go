@@ -186,7 +186,7 @@
         </div>
         <div class="card">
           <h2 data-i18n>Preview</h2>
-          <div class="player-wrap"><video id="player" controls muted playsinline></video><img id="player-still" class="player-still" alt="" hidden><div id="player-msg" class="player-msg" data-i18n>Preview is available when the HLS output is active and playout is running.</div></div>
+          <div class="player-wrap"><video id="player" controls muted playsinline></video><img id="player-still" class="player-still" alt="" hidden><button type="button" id="player-sound" class="btn small player-sound" hidden></button><div id="player-msg" class="player-msg" data-i18n>Preview is available when the HLS output is active and playout is running.</div></div>
           <p class="muted small"><span data-i18n>HLS:</span> <code id="hls-url"></code></p>
         </div>
       </div>
@@ -246,7 +246,13 @@
             <label class="check"><input type="checkbox" id="gen-skip-flagged"> <span data-i18n>Skip files flagged for conforming</span></label>
             <label class="check"><input type="checkbox" id="gen-cleared" checked> <span data-i18n>Only clips with YouTube rights cleared</span></label>
             <label data-i18n-attr="title" class="check" title="Combed, silent, one channel, no audio/video, check failed"><input type="checkbox" id="gen-skip-issues" checked> <span data-i18n>Skip clips with problems found by the analysis</span></label>
-            <label data-i18n-attr="title" class="check" title="Leaves out 4:3, vertical, square, SD and other shapes"><input type="checkbox" id="gen-169"> <span data-i18n>Only 16:9 clips</span></label>
+            <label data-i18n-attr="title" title="16:9 only leaves out 4:3, vertical, square, SD and other shapes. Skip vertical leaves out clips taller than wide."><span data-i18n>Shape</span>
+              <select id="gen-shape">
+                <option value="16:9" data-i18n>16:9 only</option>
+                <option value="no-vertical" data-i18n>Skip vertical</option>
+                <option value="any" data-i18n data-i18n-ctx="shape" selected>Any</option>
+              </select>
+            </label>
             <label data-i18n-attr="title" class="check" title="Idents, stingers, up-next, openers and closers, advisory cards: rules on the Channel branding page"><input type="checkbox" id="gen-brand"> <span data-i18n>Add branding (rules on the Channel branding page)</span></label>
             <label><span data-i18n>Broadcast window</span>
               <select id="gen-window">
@@ -388,7 +394,8 @@
           </div>
         </div>
         <div class="table-wrap"><table class="tbl" id="lib-table">
-          <thead><tr><th data-sort="title" data-i18n>Title</th><th data-sort="folder" data-i18n>Folder</th><th data-sort="type" data-i18n>Type</th><th class="num" data-sort="duration" data-i18n>Duration</th><th data-sort="category" data-i18n>Category</th><th data-sort="rights" data-i18n>Rights</th><th data-i18n>Checks</th><th></th></tr></thead>
+          <colgroup><col data-col="title"><col data-col="folder"><col data-col="type"><col data-col="duration"><col data-col="category"><col data-col="rights"><col data-col="checks"><col data-col="acts"></colgroup>
+          <thead><tr><th data-sort="title"><span data-i18n>Title</span></th><th data-sort="folder"><span data-i18n>Folder</span></th><th data-sort="type"><span data-i18n>Type</span></th><th class="num" data-sort="duration"><span data-i18n>Duration</span></th><th data-sort="category"><span data-i18n>Category</span></th><th data-sort="rights"><span data-i18n>Rights</span></th><th><span data-i18n>Checks</span></th><th></th></tr></thead>
           <tbody></tbody>
         </table></div>
         <div class="btn-row"><button class="btn ghost" id="lib-prev" data-i18n>◀ Previous</button><button class="btn ghost" id="lib-next" data-i18n>Next ▶</button></div>
@@ -561,7 +568,7 @@
           <div class="cap-onair-head"><span class="cap-onair-badge" data-i18n>ON AIR</span><span id="cap-onair-what" class="small"></span></div>
           <div id="cap-health" class="mono small"></div>
           <div id="cap-errors" class="small warn"></div>
-          <button class="btn danger cap-big" id="cap-stop" data-i18n>Stop</button>
+          <button class="btn danger cap-big" id="cap-stop" data-i18n>Stop live input</button>
         </div>
         <p class="hint"><span data-i18n>Sends 1920×1080, 25 fps, H.264 at about 6 Mbit/s with 48 kHz stereo sound. ffplayout takes over the broadcast as soon as the live input receives the stream, and goes back to the playlist when you press Stop. Log:</span> <code>logs\capture.log</code>.</p>
       </div>

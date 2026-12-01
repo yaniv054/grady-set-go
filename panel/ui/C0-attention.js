@@ -12,14 +12,14 @@ const ATTN_FLAG = i18nLazy({
 });
 const attnFlag = (f) => ATTN_FLAG[f] || FLAG_INFO[f] || [f, 'info'];
 const ATTN_TABS = i18nLazy([
-    ['problems', N_('Problem files'), N_('Files the analysis or the library scan found a problem in. Serious problems first (no sound, no picture, unreadable, combing), then warnings (level, clipping, mono). Hide the file, fix it on the share, or keep it as is.')],
+    ['problems', N_('Problem files'), N_('Files the analysis or the library scan found a problem in, by next air date (soonest first). On the same date, serious problems (no sound, no picture, unreadable, combing) come before warnings (level, clipping, mono). Hide the file, fix it on the share, or keep it as is.')],
     ['copies', N_('Identical copies'), N_('The same file (same size and length) in more than one place. Pick the copy to keep; the others are hidden as duplicates. The suggested copy needs no conforming, is 16:9 and is not in an old/backup folder.')],
     ['same', N_('Same length'), N_('Different files with exactly the same length (to the millisecond). Usually the same video in another format or export, e.g. an MXF master and its MP4. Look at the pictures, keep one, or mark them as not the same.')],
     ['scheduled', N_('Hidden but scheduled'), N_('Hidden files that are still in a saved playlist from today on. Saved playlists play them anyway: open the day and replace them, or unhide.')],
     ['accepted', N_('Kept as is'), N_('Items you cleared with “Keep as is” or “Not the same”. Undo returns an item to its list.')],
     ['songs', N_('Songs'), N_('Songs found inside clips from their timed text, with credits looked up in MusicBrainz (Wikidata when MusicBrainz has nothing). Nothing is confirmed automatically: accept a suggestion or a candidate, or edit the credits. Confirmed songs are added to the as-run report for the music rights society.')],
 ]);
-S.attn = { tab: 'problems', shown: 50, sev: '', sel: new Set(), data: null };
+S.attn = { tab: 'problems', shown: 50, chip: '', sel: new Set(), data: null };
 
 async function pollAttnCount() {
     clearTimeout(pollAttnCount.t);
@@ -72,6 +72,7 @@ function drawAttention() {
     $('#attn-intro').textContent = intro + (A.tab === 'problems' && d.analysed < d.clips ? ` The overnight analysis has checked ${n0(d.analysed)} of ${Tn('{n} clip', '{n} clips', d.clips)}; more problem files appear as it goes on.` : '');
     const list = $('#attn-list');
     if (A.tab === 'songs') { drawSongs(list); drawAttnBar([]); return; }
+    checkAttnChip();
     const items = attnItems();
     const draw = { problems: attnProblem, copies: attnCopies, same: attnSame, scheduled: attnScheduled, hidden: attnHidden, accepted: attnAccepted }[A.tab];
     // Items on air now or soon carry a tag; the one on air now is highlighted.
@@ -79,23 +80,48 @@ function drawAttention() {
         const el = draw(x);
         if (!SOON_TABS.has(A.tab)) return el;
         const ids = itemIds(A.tab, x);
+        if (AIR_TABS.has(A.tab)) (el.querySelector('.attn-ghead') || el).append(airCell(ids));
         const tag = soonTag(ids);
         if (tag) { (el.querySelector('.name') || el).append(' ', tag); if (isOnAir(ids)) el.classList.add('onair-hit'); }
         return el;
     };
-    list.replaceChildren(...(A.tab === 'hidden' ? [attnTypesCard(d)] : []), ...(items.length ? items.slice(0, A.shown).map(drawOne) : [h('p', { class: 'muted attn-empty' }, A.tab === 'hidden' ? T('No single files hidden.') : A.soon !== 'all' && SOON_TABS.has(A.tab) ? T('Nothing here among the clips on air soon.') : T('Nothing here.'))]));
+    list.replaceChildren(...(AIR_TABS.has(A.tab) && items.length ? [h('div', { class: 'attn-colhead small muted' }, h('span', { class: 'attn-air' }, T('Next air date')))] : []),
+        ...(A.tab === 'hidden' ? [attnTypesCard(d)] : []), ...(items.length ? items.slice(0, A.shown).map(drawOne) : [h('p', { class: 'muted attn-empty' }, A.tab === 'hidden' ? T('No single files hidden.') : A.soon !== 'all' && SOON_TABS.has(A.tab) ? T('Nothing here among the clips on air soon.') : T('Nothing here.'))]));
     $('#attn-more').hidden = items.length <= A.shown;
     $('#attn-more').textContent = T('Show more ({count} left)', { count: n0(items.length - A.shown) });
     drawAttnBar(items);
 }
 function attnItems() {
     const A = S.attn, d = A.data;
-    const list = A.tab === 'problems' ? d.problems.filter((p) => !A.sev || p.severity === A.sev) : d[A.tab] || [];
+    const list = A.tab === 'problems' ? d.problems.filter((p) => chipMatch(A.chip, p)) : d[A.tab] || [];
     if (!SOON_TABS.has(A.tab)) return list;
-    // The clip on air now first, then the others in their usual order.
-    const out = list.filter((x) => soonMatch(A.tab, x));
-    const air = out.filter((x) => isOnAir(itemIds(A.tab, x)));
-    return air.length ? [...air, ...out.filter((x) => !air.includes(x))] : out;
+    // The clip on air now first, then by next air date (soonest first, not scheduled last), then
+    // serious before warning, then the usual order (folder, file).
+    const rank = (x) => { const ids = itemIds(A.tab, x); return { x, air: isOnAir(ids) ? 0 : 1, date: soonFirst(ids) || '9999', sev: x.severity === 'warn' ? 1 : 0 }; };
+    return list.filter((x) => soonMatch(A.tab, x)).map(rank)
+        .sort((a, b) => a.air - b.air || a.date.localeCompare(b.date) || a.sev - b.sev).map((r) => r.x);
+}
+// ---- filter chips of Problem files: '' (all), 'bad', 'warn' or 'type:<problem type>'
+// Quiet and loud are one type, Level (as in the Library filter).
+const chipType = (flag) => (flag === 'quiet' || flag === 'loud' ? 'level' : flag);
+const chipMatch = (chip, p) => !chip || (chip.startsWith('type:') ? p.flags.some((f) => chipType(f) === chip.slice(5)) : p.severity === chip);
+function attnChips() {
+    const A = S.attn;
+    const all = A.data.problems.filter((p) => soonMatch('problems', p));
+    const types = new Map();
+    for (const p of all) for (const t of new Set(p.flags.map(chipType))) types.set(t, (types.get(t) || 0) + 1);
+    const count = (sev) => all.filter((p) => p.severity === sev).length;
+    const chips = [['', T('All'), all.length], ['bad', T('Serious'), count('bad')], ['warn', T('Warning'), count('warn')],
+        ...[...types].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t, n]) => [`type:${t}`, t === 'level' ? T('Level', null, 'loudness') : attnFlag(t)[0], n])];
+    return h('div', { class: 'formats attn-chips', role: 'group', 'aria-label': T('Filter by problem') }, ...chips.map(([v, label, n]) => h('button', {
+        type: 'button', class: `fmt${A.chip === v ? ' on' : ''}`, 'data-chip': v, 'aria-pressed': String(A.chip === v),
+        onclick: () => { A.chip = v; A.shown = 50; A.sel.clear(); drawAttention(); },
+    }, label, h('span', { class: 'n' }, n0(n)))));
+}
+// A chosen type that is no longer in the list (fixed, hidden, filtered out) falls back to All.
+function checkAttnChip() {
+    const A = S.attn;
+    if (A.chip.startsWith('type:') && !A.data.problems.some((p) => soonMatch('problems', p) && chipMatch(A.chip, p))) A.chip = '';
 }
 const attnKey = (x) => x.key || x.path;
 function selBox(x) {
@@ -110,8 +136,7 @@ function drawAttnBar(items) {
     const selectNone = () => { A.sel.clear(); drawAttention(); };
     if (A.tab === 'songs') drawSongsBar(parts);
     if (A.tab === 'problems') {
-        parts.push(h('select', { 'aria-label': T('Severity'), onchange: (e) => { A.sev = e.target.value; A.shown = 50; A.sel.clear(); drawAttention(); } },
-            ...[['', T('All problems')], ['bad', T('Serious only')], ['warn', T('Warnings only')]].map(([v, t]) => h('option', { value: v, selected: A.sev === v }, t))));
+        parts.push(attnChips());
     }
     if (['problems', 'hidden', 'accepted'].includes(A.tab) && items.length) {
         parts.push(h('button', { class: 'btn ghost small', onclick: selectAll }, T('Select shown')), h('button', { class: 'btn ghost small', onclick: selectNone, disabled: !sel.length }, T('Clear')));
@@ -390,6 +415,13 @@ function soonMatch(tab, x) {
     if (isOnAir(ids)) return true;
     const f = soonFirst(ids);
     return S.attn.soon === 'today' ? f === S.attn.data.today : !!f;
+}
+// "Next air date" column: the first date in the saved playlists that "On air soon" reads (today
+// to 6 days ahead); empty when the clip is in none of them.
+const AIR_TABS = new Set(['problems', 'copies', 'same']);
+function airCell(ids) {
+    const f = soonFirst(ids);
+    return h('span', { class: 'attn-air', 'data-label': f ? T('Next air date') : null, title: f ? T('In a saved playlist') : null }, f ? fmtDate(f) : '');
 }
 const dm = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? `${m[2]}.${m[1]}` : ''; };
 function soonTag(ids, date) {

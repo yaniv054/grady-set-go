@@ -23,7 +23,7 @@ function chkText(c) {
         return { title: T('ffplayout (the playout engine)'), text: c.level === 'ok' ? T('Reachable at {url}.', v)
             : c.exe && c.libs_missing ? T('Not reachable at {url}. ffplayout is installed but cannot start: it needs the FFmpeg program libraries (DLL files) next to it, and the FFmpeg you installed does not include them. Press the button to download them.', v)
                 : c.exe ? T('Not reachable at {url}. ffplayout is installed but not running. Press Start ffplayout.', v)
-                : T('Not reachable at {url}. ffplayout.exe was not found in app\\bin. Run 00 START HERE.cmd, or download ffplayout 2.6.0 from its releases page, unzip it and put ffplayout.exe into app\\bin.', v) };
+                : T('Not reachable at {url}. ffplayout.exe was not found in app\\bin. Run "1 - INSTALL.cmd", or download ffplayout 2.6.0 from its releases page, unzip it and put ffplayout.exe into app\\bin.', v) };
     case 'media':
         return { title: T('Media folder'), text: c.level === 'ok' ? T('Folder found: {path}.', v)
             : c.state === 'unset' ? T('Enter the folder that holds your video files.')
@@ -224,6 +224,6 @@ async function setupGate() {
 // Messages the panel server can return from the setup routes (translated when shown).
 const CHK_SERVER_MESSAGES = [
     N_('The media folder does not exist or cannot be read.'), N_('That folder cannot be opened.'), N_('tools\\install.js is missing.'), N_('The engine address is not a valid URL.'),
-    N_('The engine address must start with http:// or https://.'), N_('ffprobe could not be started from that path.'), N_('ffplayout.exe was not found in app\\bin. Run 00 START HERE.cmd or put it there.'),
+    N_('The engine address must start with http:// or https://.'), N_('ffprobe could not be started from that path.'), N_('ffplayout.exe was not found in app\\bin. Run "1 - INSTALL.cmd" or put it there.'),
     N_('tools\\whisper\\setup-whisper.ps1 is missing.'), N_('Unknown action.'), N_('This button works on Windows only.'),
 ];

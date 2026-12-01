@@ -12,7 +12,7 @@ echo.
 where node >nul 2>&1
 if errorlevel 1 (
   echo  Node.js was not found. This PC has no working install to update.
-  echo  To install for the first time, run "00 START HERE.cmd".
+  echo  To install for the first time, run "1 - INSTALL.cmd".
   pause
   exit /b 1
 )

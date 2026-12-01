@@ -213,20 +213,25 @@ async function loadLib() {
     $('#lib-prev').disabled = d.offset <= 0;
     $('#lib-next').disabled = end >= d.total;
     const tbody = $('#lib-table tbody');
+    // One line per cell; the tooltip of a cell holds its full text.
+    const tip = (...parts) => parts.filter(Boolean).join('\n');
+    const typeTip = (c) => tip([c.ext && c.ext.toUpperCase(), c.aspect && ASPECT_LABEL[c.aspect]].filter(Boolean).join(' · '),
+        c.res && `${c.res.replace('x', '×')}${c.fps ? T(' · {Number} fps', { Number: Number(c.fps.toFixed(2)) }) : ''}`);
+    const checksTip = (c) => (c.an?.flags || []).map((f) => (FLAG_INFO[f] || [f])[0]).join(', ') || null;
     tbody.replaceChildren(...(d.rows.length ? d.rows.map((c) => h('tr', {},
-        h('td', {}, h('div', { class: 'with-thumb' },
+        h('td', { title: tip(c.title, c.performer, c.file) }, h('div', { class: 'with-thumb' },
             c.thumb ? h('img', { class: 'thumb', src: `/local/thumb/${c.id}.jpg`, loading: 'lazy', alt: '' }) : h('span', { class: 'thumb none', title: T('No thumbnail yet: made by the analysis or when the clip is opened') }),
-            h('div', {}, h('span', { class: 'bidi' }, playLink(c.title, c.path, T('Play in VLC'))), c.explicit === 'yes' ? h('span', { class: 'badge bad expl', title: T('Explicit language') }, 'E') : null,
-                c.performer ? h('div', { class: 'sub bidi' }, c.performer) : null,
-                c.title !== c.file.replace(/\.[^.]+$/, '') ? h('div', { class: 'sub bidi' }, bidiText(c.file)) : null))),
-        h('td', { class: 'muted small' }, bidiText(c.folder), c.hidden ? h('span', { class: 'badge', title: T('Hidden on the Needs attention page') }, T('Hidden')) : null,
-            c.hidden_copies && !c.hidden ? h('div', { class: 'sub', title: T('Copies hidden on the Needs attention page') }, Tn('{n} hidden copy', '{n} hidden copies', c.hidden_copies)) : null, c.copies > 1 ? h('div', { class: 'sub', title: T('Identical copies elsewhere on the share share this record{v}', { v: c.size ? T(' ({size} each)', { size: fmtBytes(c.size) }) : '' }) }, Tn('+{n} copy', '+{n} copies', c.copies - 1)) : null),
-        h('td', {}, c.ext ? h('span', { class: 'badge ext' }, c.ext) : '', c.aspect && c.aspect !== '16:9' ? h('span', { class: 'badge warn ar', title: `${c.res}${c.aspect === 'sd' ? T(' (SD: 4:3 or 16:9)') : ''}` }, ASPECT_LABEL[c.aspect]) : null,
-            c.res ? h('div', { class: 'sub' }, `${c.res.replace('x', '×')}${c.fps ? T(' · {Number} fps', { Number: Number(c.fps.toFixed(2)) }) : ''}`) : null),
+            h('div', { class: 'lib-line', dir: 'auto' }, h('span', { class: 'bidi' }, playLink(c.title, c.path, tip(c.title, c.performer, c.file, T('Play in VLC')))), c.explicit === 'yes' ? h('span', { class: 'badge bad expl', title: T('Explicit language') }, 'E') : null,
+                c.performer ? h('span', { class: 'sub bidi' }, c.performer) : null,
+                c.title !== c.file.replace(/\.[^.]+$/, '') ? h('span', { class: 'sub bidi' }, bidiText(c.file)) : null))),
+        h('td', { class: 'muted small', dir: 'auto', title: c.folder }, bidiText(c.folder), c.hidden ? h('span', { class: 'badge', title: T('Hidden on the Needs attention page') }, T('Hidden')) : null,
+            c.hidden_copies && !c.hidden ? h('span', { class: 'sub', title: T('Copies hidden on the Needs attention page') }, Tn('{n} hidden copy', '{n} hidden copies', c.hidden_copies)) : null, c.copies > 1 ? h('span', { class: 'sub', title: T('Identical copies elsewhere on the share share this record{v}', { v: c.size ? T(' ({size} each)', { size: fmtBytes(c.size) }) : '' }) }, Tn('+{n} copy', '+{n} copies', c.copies - 1)) : null),
+        h('td', { dir: 'auto', title: typeTip(c) }, c.ext ? h('span', { class: 'badge ext' }, c.ext) : '', c.aspect && c.aspect !== '16:9' ? h('span', { class: 'badge warn ar', title: `${c.res}${c.aspect === 'sd' ? T(' (SD: 4:3 or 16:9)') : ''}` }, ASPECT_LABEL[c.aspect]) : null,
+            c.res ? h('span', { class: 'sub' }, `${c.res.replace('x', '×')}${c.fps ? T(' · {Number} fps', { Number: Number(c.fps.toFixed(2)) }) : ''}`) : null),
         h('td', { class: 'num mono' }, fmtDur(c.duration)),
-        h('td', { class: 'small' }, CAT_LABEL[c.category] || ''),
+        h('td', { class: 'small', dir: 'auto', title: CAT_LABEL[c.category] || null }, CAT_LABEL[c.category] || ''),
         h('td', {}, rightsBadge(c), c.docs ? h('span', { class: 'doc-badge', title: Tn('{n} release document', '{n} release documents', c.docs) }, `📎 ${c.docs}`) : null),
-        h('td', {}, flagBadges(c.an)),
+        h('td', { title: checksTip(c) }, flagBadges(c.an)),
         h('td', { class: 'acts' }, h('button', { class: 'btn ghost small', onclick: () => editClip(c) }, T('Edit'))),
     )) : [h('tr', {}, h('td', { colspan: 8, class: 'empty' }, T('No clips match these filters.')))]));
     renderBulk();
@@ -278,6 +283,62 @@ $$('#lib-table th[data-sort]').forEach((th) => th.addEventListener('click', () =
     loadLib();
 }));
 renderSortHeads();
+
+// ---- column widths: drag the line at the end of a heading (or focus it and use the arrow keys);
+// double-click resets all. Remembered in this browser. Without saved widths the style sheet decides.
+const COLS_KEY = 'pcr.lib.cols';
+const colClamp = (v) => Math.min(1600, Math.max(48, Math.round(v)));
+const libCols = () => $$('#lib-table col');
+function applyLibCols(w) {
+    const cols = libCols();
+    const ok = !!w && cols.every((c) => Number.isFinite(w[c.dataset.col]));
+    for (const c of cols) c.style.width = ok ? `${colClamp(w[c.dataset.col])}px` : '';
+    $('#lib-table').classList.toggle('sized', ok);
+    $('#lib-table').style.width = ok ? `${cols.reduce((t, c) => t + colClamp(w[c.dataset.col]), 0)}px` : '';
+}
+function saveLibCols(w) { try { if (w) localStorage.setItem(COLS_KEY, JSON.stringify(w)); else localStorage.removeItem(COLS_KEY); } catch { /* storage unavailable */ } }
+// The widths on screen now, so changing one column leaves the others as they are.
+const libColsNow = () => { const ths = $$('#lib-table thead th'); return Object.fromEntries(libCols().map((c, i) => [c.dataset.col, ths[i].getBoundingClientRect().width])); };
+$$('#lib-table thead th').slice(0, -1).forEach((th, i) => {
+    const key = libCols()[i].dataset.col;
+    const grip = h('span', { class: 'col-grip', tabindex: '0', role: 'separator', 'aria-orientation': 'vertical' });
+    const label = () => { grip.title = T('Drag to change the column width. Double-click to reset all columns.'); grip.setAttribute('aria-label', grip.title); };
+    I18N.ready.then(label);
+    document.addEventListener('i18n-changed', label);
+    // Right-to-left: the end of a column is its left side.
+    const sign = () => (document.documentElement.dir === 'rtl' ? -1 : 1);
+    grip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const w = libColsNow(), from = w[key], x = e.clientX;
+        let moved = false;
+        grip.classList.add('drag');
+        grip.setPointerCapture(e.pointerId);
+        grip.onpointermove = (m) => {
+            moved = moved || m.clientX !== x;
+            if (moved) { w[key] = colClamp(from + (m.clientX - x) * sign()); applyLibCols(w); }
+        };
+        grip.onpointerup = grip.onpointercancel = () => {
+            grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+            grip.classList.remove('drag');
+            if (moved) saveLibCols(w);
+        };
+    });
+    // Not a click on the heading: no sorting.
+    grip.addEventListener('click', (e) => e.stopPropagation());
+    grip.addEventListener('dblclick', (e) => { e.stopPropagation(); applyLibCols(null); saveLibCols(null); });
+    grip.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const w = libColsNow();
+        w[key] = colClamp(w[key] + (e.key === 'ArrowRight' ? 16 : -16) * sign());
+        applyLibCols(w);
+        saveLibCols(w);
+    });
+    th.append(grip);
+});
+try { applyLibCols(JSON.parse(localStorage.getItem(COLS_KEY) || 'null')); } catch { /* storage unavailable or damaged: default widths */ }
 $('#lib-prev').addEventListener('click', () => { S.lib.offset = Math.max(0, S.lib.offset - S.lib.limit); loadLib(); });
 $('#lib-next').addEventListener('click', () => { S.lib.offset += S.lib.limit; loadLib(); });
 

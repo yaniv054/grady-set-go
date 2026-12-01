@@ -41,6 +41,6 @@ if not exist "%ProgramFiles%\VideoLAN\VLC\vlc.exe" (
 )
 
 rem The programs just installed are not on this window's PATH yet: read the PATH again from Windows.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:Path=[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User'); $n=(Get-Command node -ErrorAction SilentlyContinue); if(-not $n){ Write-Host 'Node.js is still not found. Close this window, open a new one and run 00 START HERE.cmd again.'; exit 1 }; & node '%~dp0tools\install.js'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:Path=[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User'); $n=(Get-Command node -ErrorAction SilentlyContinue); if(-not $n){ Write-Host 'Node.js is still not found. Close this window, open a new one and run 1 - INSTALL.cmd again.'; exit 1 }; & node '%~dp0tools\install.js'"
 if errorlevel 1 ( echo. & echo  The installer stopped. Read the message above. & pause & exit /b 1 )
 exit /b 0

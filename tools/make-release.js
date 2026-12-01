@@ -14,8 +14,8 @@ const name = `grady-set-go-${version}`;
 const dist = path.join(ROOT, 'dist');
 const out = path.join(dist, name);
 
-const INCLUDE = ['panel', 'tools', 'LICENSE', 'NOTICE', 'VERSION', 'MANUAL.md', 'README.md', 'CHANGELOG.md', 'config.example.json',
-    '00 START HERE.cmd', '01 UPDATE.cmd', '99 UNINSTALL.cmd', 'boot-playout.ps1', 'install-autostart.ps1', 'rescan-library.ps1', 'restart-panel.ps1', 'start-ffplayout.ps1', 'start-panel.ps1'];
+const INCLUDE = ['panel', 'tools', 'maintenance', 'LICENSE', 'NOTICE', 'VERSION', 'MANUAL.md', 'README.md', 'CHANGELOG.md', 'config.example.json',
+    '1 - INSTALL.cmd', '2 - UPDATE.cmd', 'boot-playout.ps1', 'install-autostart.ps1', 'rescan-library.ps1', 'restart-panel.ps1', 'start-ffplayout.ps1', 'start-panel.ps1'];
 // Skipped anywhere in the tree (matched against the path relative to the install folder, with forward slashes).
 const SKIP = [/(^|\/)state\.json$/, /\.bak(-.*)?$/, /(^|\/)node_modules(\/|$)/, /^tools\/_legacy(\/|$)/, /^tools\/whisper\/(bin|models)(\/|$)/,
     /^tools\/whisper\/(.*-test\.js|run-test\.ps1|test-list\.txt|version\.txt)$/, /(^|\/)\.git(\/|$)/, /(^|\/)\.DS_Store$/];

@@ -1,7 +1,7 @@
 // Grady Set Go - Playout App
 // Created by Yaniv Grady. Copyright (c) 2026 Yaniv Grady. MIT License (see LICENSE).
 // Finishes an install: downloads ffplayout into app\bin when it is missing, starts ffplayout and the
-// panel and opens the browser. 00 START HERE.cmd runs this after installing Node.js, FFmpeg and VLC.
+// panel and opens the browser. 1 - INSTALL.cmd runs this after installing Node.js, FFmpeg and VLC.
 //   node tools\install.js [--ffplayout-from <folder or ffplayout.exe>] [--no-start] [--check]
 // --check only reports what is present. Nothing outside the install folder is changed.
 'use strict';
@@ -126,7 +126,7 @@ function reachable(url) {
     // Another copy of the program is already installed on this PC: do not install a second one over it.
     const existing = await require('./find-install').findExisting(ROOT);
     if (existing) {
-        console.error(`\nGrady Set Go is already installed on this PC${existing.folder ? `: ${existing.folder}` : ''} (${existing.how}).\n\nDo not install it again. To upgrade, run  01 UPDATE.cmd  from this download:\nyour settings and data are kept and the old version is backed up.\n(Installing a second, separate copy is not supported yet.)`);
+        console.error(`\nGrady Set Go is already installed on this PC${existing.folder ? `: ${existing.folder}` : ''} (${existing.how}).\n\nDo not install it again. To upgrade, run  "2 - UPDATE.cmd"  from this download:\nyour settings and data are kept and the old version is backed up.\n(Installing a second, separate copy is not supported yet.)`);
         process.exit(2);
     }
     if (flag('--check-existing')) return;

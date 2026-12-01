@@ -134,6 +134,16 @@ function aspectOf(w, h) {
     if (Math.abs(r - 4 / 3) < 0.03) return '4:3';
     return 'other';
 }
+// Generate's "Shape" setting: '16:9', 'no-vertical' or 'any'. Requests and settings from before 0.1.1
+// have only_169 instead (true = 16:9 only, false = any).
+const SHAPES = new Set(['16:9', 'no-vertical', 'any']);
+const shapeOf = (shape, only169) => (SHAPES.has(shape) ? shape : only169 === true ? '16:9' : 'any');
+// Why the shape setting leaves a clip out: 'not169', 'vertical' or ''. A clip of unknown size is not vertical.
+function shapeSkip(shape, w, h) {
+    if (shape === '16:9') return aspectOf(w, h) === '16:9' ? '' : 'not169';
+    if (shape === 'no-vertical') return Number(w) > 0 && Number(h) > Number(w) ? 'vertical' : '';
+    return '';
+}
 function fileInfo(full) {
     const row = library().get(full.toLowerCase()) || probed.get(full.toLowerCase());
     if (!row) return { duration: null };
@@ -146,6 +156,8 @@ function fileInfo(full) {
         fps: row.fps ? Number(row.fps) : null,
         conform: row.needs_conform === 'yes',
         aspect: aspectOf(row.width, row.height),
+        width: Number(row.width) || 0,
+        height: Number(row.height) || 0,
         issues: row.issues || '',
         lufs: row.integrated_lufs || '',
     };
@@ -171,7 +183,8 @@ function libraryRows(dir, exts = R.core.VIDEO_EXT) {
 }
 
 // Clip totals for a selection of folders (de-duplicated if folders overlap).
-function countSelection({ folders = [], extensions = [], skip_flagged = false, require_cleared = false, date = '', skip_issues = false, only_169 = false }) {
+function countSelection({ folders = [], extensions = [], skip_flagged = false, require_cleared = false, date = '', skip_issues = false, shape = '', only_169 = false }) {
+    shape = shapeOf(shape, only_169);
     const exts = extFilter(extensions);
     const seen = new Map(), paths = new Set();
     // Keyed by clip ID: duplicate copies in different folders count once; overlapping
@@ -185,12 +198,13 @@ function countSelection({ folders = [], extensions = [], skip_flagged = false, r
         if (R.attention.isHiddenIn(H, row.path)) { hiddenN++; continue; }
         if (!seen.has(row.id)) seen.set(row.id, row);
     }
-    let clips = 0, seconds = 0, flagged = 0, noDuration = 0, notCleared = 0, issues = 0, notWide = 0;
+    let clips = 0, seconds = 0, flagged = 0, noDuration = 0, notCleared = 0, issues = 0, notWide = 0, vertical = 0;
     const byFormat = {};
     for (const row of seen.values()) {
         const d = Number(row.duration_s) || 0;
         if (d < 1) { noDuration++; continue; }
-        if (only_169 && aspectOf(row.width, row.height) !== '16:9') { notWide++; continue; }
+        const off = shapeSkip(shape, row.width, row.height);
+        if (off) { if (off === 'vertical') vertical++; else notWide++; continue; }
         if (row.needs_conform === 'yes') { flagged++; if (skip_flagged) continue; }
         if (!R.metadata.isCleared(R.metadata.metaOf(row.id), date || R.metadata.today())) { notCleared++; if (require_cleared) continue; }
         if (skip_issues && R.analysis.hasSkipIssue(row.id)) { issues++; continue; }
@@ -199,7 +213,7 @@ function countSelection({ folders = [], extensions = [], skip_flagged = false, r
         const ext = path.extname(row.path).toLowerCase().slice(1);
         byFormat[ext] = (byFormat[ext] || 0) + 1;
     }
-    return { clips, hours: Number((seconds / 3600).toFixed(1)), flagged, skipped_flagged: skip_flagged ? flagged : 0, no_duration: noDuration, not_cleared: notCleared, skipped_rights: require_cleared ? notCleared : 0, skipped_issues: issues, skipped_hidden: hiddenN, skipped_not_169: notWide, by_format: byFormat };
+    return { clips, hours: Number((seconds / 3600).toFixed(1)), flagged, skipped_flagged: skip_flagged ? flagged : 0, no_duration: noDuration, not_cleared: notCleared, skipped_rights: require_cleared ? notCleared : 0, skipped_issues: issues, skipped_hidden: hiddenN, skipped_not_169: notWide, skipped_vertical: vertical, by_format: byFormat };
 }
 
 // Open a file in VLC on this PC (the panel only listens on 127.0.0.1). Read-only:
@@ -346,7 +360,8 @@ function artistOf(row, meta) {
     return parts.length >= 2 ? 'f:' + parts.slice(0, 2).join('/').toLowerCase() : null;
 }
 
-async function generateFromMedia({ folders = [], shuffle = true, length_s = 86400, skip_flagged = false, extensions = [], require_cleared = false, date = '', avoid = [], template = null, no_repeat_days = 0, artist_gap_s = 0, skip_issues = false, only_169 = false, branding = false, start_s = 0, day_start_s = 0, branding_set = '', after_block = false }) {
+async function generateFromMedia({ folders = [], shuffle = true, length_s = 86400, skip_flagged = false, extensions = [], require_cleared = false, date = '', avoid = [], template = null, no_repeat_days = 0, artist_gap_s = 0, skip_issues = false, shape = '', only_169 = false, branding = false, start_s = 0, day_start_s = 0, branding_set = '', after_block = false }) {
+    shape = shapeOf(shape, only_169);
     const exts = extFilter(extensions);
     // Branding set for the inserted items: '' = Default, 'none' = no automatic branding, or a named set.
     branding_set = String(branding_set ?? '');
@@ -365,7 +380,7 @@ async function generateFromMedia({ folders = [], shuffle = true, length_s = 8640
     files.splice(0, files.length, ...files.filter((f) => { const k = f.toLowerCase(); if (seenPath.has(k)) return false; seenPath.add(k); return true; }));
     files.sort(cmp);
     const H = R.attention.hiddenIndex();
-    let noDuration = 0, flagged = 0, wrongFormat = 0, notCleared = 0, duplicates = 0, noCategory = 0, badClips = 0, notWide = 0, hiddenN = 0;
+    let noDuration = 0, flagged = 0, wrongFormat = 0, notCleared = 0, duplicates = 0, noCategory = 0, badClips = 0, notWide = 0, vertical = 0, hiddenN = 0;
     const pool = [];
     const ids = new Set();
     const tplCats = tpl ? new Set(tpl.map((t) => t.category)) : null;
@@ -375,7 +390,8 @@ async function generateFromMedia({ folders = [], shuffle = true, length_s = 8640
         const info = fileInfo(f);
         if (!info.duration || info.duration < 1) { noDuration++; continue; }
         if (skip_flagged && info.conform) { flagged++; continue; }
-        if (only_169 && info.aspect !== '16:9') { notWide++; continue; }
+        const off = shapeSkip(shape, info.width, info.height);
+        if (off) { if (off === 'vertical') vertical++; else notWide++; continue; }
         const m = R.metadata.metaOf(info.id);
         if (require_cleared && !R.metadata.isCleared(m, day)) { notCleared++; continue; }
         if (tplCats && !tplCats.has(m.category)) { noCategory++; continue; }
@@ -504,7 +520,7 @@ async function generateFromMedia({ folders = [], shuffle = true, length_s = 8640
     }
     const byCategory = tpl ? Object.fromEntries(groups.map((g) => [g.category, { clips: g.items.length, seconds: Math.round(g.played) }])) : null;
     const missing = tpl ? tpl.filter((t) => !groups.some((g) => g.category === t.category)).map((t) => t.category) : [];
-    return { program, files: files.length, usable: pool.length, skipped_format: wrongFormat, skipped_no_duration: noDuration, skipped_flagged: flagged, skipped_rights: notCleared, skipped_duplicates: duplicates, skipped_no_category: noCategory, skipped_issues: badClips, skipped_not_169: notWide, skipped_hidden: hiddenN, recently_aired: recentAired, by_category: byCategory, missing_categories: missing, formats: [...exts].map((e) => e.slice(1)), total, repeats, pool_s: Math.round(pool.reduce((s, p) => s + p.duration, 0)), brand_items: brandItems, brand_s: Math.round(brandSecs), brand_missing: [...brandMissing], branding_set };
+    return { program, files: files.length, usable: pool.length, skipped_format: wrongFormat, skipped_no_duration: noDuration, skipped_flagged: flagged, skipped_rights: notCleared, skipped_duplicates: duplicates, skipped_no_category: noCategory, skipped_issues: badClips, skipped_not_169: notWide, skipped_vertical: vertical, skipped_hidden: hiddenN, recently_aired: recentAired, by_category: byCategory, missing_categories: missing, formats: [...exts].map((e) => e.slice(1)), total, repeats, pool_s: Math.round(pool.reduce((s, p) => s + p.duration, 0)), brand_items: brandItems, brand_s: Math.round(brandSecs), brand_missing: [...brandMissing], branding_set };
 }
 
 

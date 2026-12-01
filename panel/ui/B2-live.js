@@ -96,6 +96,9 @@ function capTargets() {
 function capTarget() { const i = Number($('#cap-target').value); return Number.isFinite(i) ? (S.config?.ingest?.listeners || [])[i] || null : null; }
 function capTargetNote() {
     const t = capTarget(), note = $('#cap-target-note');
+    // A switched-off listener is enabled with its own button in this note, never by "Send to live
+    // input": that button always asks the same question.
+    $('#cap-start').disabled = !!capStart.busy || !!(t && !t.enabled);
     if (!t) { note.replaceChildren(h('span', { class: 'warn' }, T('Add a live input listener above first.'))); return; }
     if (t.enabled) { note.replaceChildren(h('span', { class: 'muted' }, T('ffplayout takes over the broadcast while this listener receives a stream.'))); return; }
     note.replaceChildren(h('span', { class: 'warn' }, T('This listener is switched off in ffplayout. ')),
@@ -302,16 +305,15 @@ async function capStart() {
     const vName = $('#cap-video').value, aName = $('#cap-audio').value;
     if (!vName) return toast(T('Choose a camera first.'), 'err');
     if (!t) return toast(T('Add a live input listener first.'), 'err');
-    if (!t.enabled) return capEnableListener();
-    const playing = S.process === 'active';
-    const ok = await confirmModal(playing ? T('Put the camera on air now?') : T('Send the camera to the live input?'), [
-        playing ? h('p', { class: 'warn' }, h('b', {}, T('This puts the camera on air now, replacing the playlist.')), T(' The playlist continues when you press Stop.'))
-            : h('p', {}, T('The playout is not running now. The camera goes on air as soon as the broadcast is started, until you press Stop.')),
+    if (!t.enabled) return capTargetNote();
+    const ok = await confirmModal(T('Send to live input'), [
+        h('p', { class: 'warn' }, h('b', {}, T('Go live: the broadcast leaves the playlist and shows this input until you press Stop.'))),
         h('p', { class: 'small' }, h('span', { class: 'muted' }, T('Camera: ')), h('span', { class: 'bidi' }, vName)),
         h('p', { class: 'small' }, h('span', { class: 'muted' }, T('Microphone: ')), aName ? h('span', { class: 'bidi' }, aName) : h('span', {}, T('none (silence)'))),
         h('p', { class: 'small' }, h('span', { class: 'muted' }, T('Format: ')), capFormat()?.label || T('device default'), h('span', { class: 'muted' }, T(' → 1920×1080, 25 fps'))),
-    ], { ok: playing ? T('Put on air') : T('Send to live input'), danger: true });
+    ], { ok: T('Go live'), danger: true });
     if (!ok) return;
+    capStart.busy = true;
     $('#cap-start').disabled = true;
     await capRelease();
     await new Promise((r) => setTimeout(r, 300));
@@ -321,7 +323,8 @@ async function capStart() {
         CAPS.status = r;
         toast(T('Sending to the live input.'), 'ok');
     } catch (e) { toast(e.message, 'err'); capPreview(); }
-    $('#cap-start').disabled = false;
+    capStart.busy = false;
+    capTargetNote();
     capDrawState();
     capPoll();
 }

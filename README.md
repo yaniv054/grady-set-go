@@ -15,7 +15,7 @@ Grady Set Go is a browser control panel for [ffplayout](https://github.com/ffpla
 
 The panel runs on the same PC as ffplayout and only listens on `127.0.0.1`, so it can't be reached from the network.
 
-Created by Yaniv Grady. MIT License (see `LICENSE`). **Status: 0.1.0, first pre-release.** It is tested in the developer's sandbox but not yet on many PCs. Expect rough edges, and please send feedback.
+Created by Yaniv Grady. MIT License (see `LICENSE`). **Status: 0.1.1.** It is tested in the developer's sandbox but not yet on many PCs. Expect rough edges, and please send feedback.
 
 ## Requirements
 
@@ -46,11 +46,11 @@ None of these are included in the download. Each is downloaded from its own sour
 
 ### 2. Unzip
 
-Unzip to a folder **without spaces** in its path, for example `C:\Playout`. The folder must contain `00 START HERE.cmd` directly, not inside a second subfolder.
+Unzip to a folder **without spaces** in its path, for example `C:\Playout`. The folder must contain `1 - INSTALL.cmd` directly, not inside a second subfolder.
 
 ### 3. Run the installer
 
-Double-click **`00 START HERE.cmd`**. It does the following:
+Double-click **`1 - INSTALL.cmd`**. It does the following:
 
 1. Checks that this PC doesn't already have an install. If it does, it stops and points you to updating (step 7).
 2. Installs Node.js, FFmpeg and VLC with winget if they are missing. Windows asks for permission once.
@@ -89,7 +89,7 @@ To keep the channel running after a reboot, run `install-autostart.ps1` once in 
 When a new release is out, administrators see an update badge in the panel menu. The panel checks GitHub once a day and sends nothing about your install; set `"update_check": "off"` in `config.json` to turn this off.
 
 1. Download the new release zip and unzip it to a **temporary folder**, not over the install folder.
-2. Double-click **`01 UPDATE.cmd`** in that temporary folder. It finds your install, asks you to confirm, and updates it.
+2. Double-click **`2 - UPDATE.cmd`** in that temporary folder. It finds your install, asks you to confirm, and updates it.
 3. The update stops only the panel; ffplayout keeps playing. It moves the old program files to `backup\update-<time>\`, installs the new ones, and checks that the panel answers. If it doesn't answer within 40 seconds, the old version is put back automatically.
 
 By hand: `node <temp>\tools\update.js --root C:\Playout --package <temp>` (add `--dry-run` first).
@@ -99,7 +99,7 @@ Your settings and data (`config.json`, `data\`, `playlists\`, `storage\`, `logs\
 
 ### 8. Uninstalling
 
-Double-click **`99 UNINSTALL.cmd`** in the install folder and press Yes when Windows asks for administrator rights. It asks which install folder to remove, lists what runs from it, and offers three choices:
+Open the `maintenance` folder inside the install folder, double-click **`UNINSTALL.cmd`** and press Yes when Windows asks for administrator rights. It asks which install folder to remove, lists what runs from it, and offers three choices:
 
 - stop those programs;
 - stop them and remove the Windows autostart tasks;

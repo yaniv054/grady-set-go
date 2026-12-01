@@ -82,6 +82,20 @@ main { padding: 22px 28px 60px; min-width: 0; }
   main { padding: 16px; }
 }
 
+/* Program: the page header and the settings column stay in view while the playlist scrolls.
+   Only while the two columns are side by side (they stack at 1000 px). */
+@media (min-width: 1001px) {
+  /* 16 px under the columns instead of the page's 60, so the column never slides under the header. */
+  #view-program { margin-bottom: -44px; }
+  #view-program > .view-head { position: sticky; top: 0; z-index: 3; min-height: 60px; margin-bottom: 4px; background: var(--bg); }
+  #view-program > .split { align-items: start; }
+  #view-program > .split > .stack { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; overflow-x: hidden; }
+  #view-program > .split > .stack > .card { flex: none; }
+  /* The playlist card is as tall as the settings column; its table takes the free space. */
+  #view-program > .split > .card { display: flex; flex-direction: column; height: calc(100vh - 80px); min-height: 480px; }
+  #view-program > .split > .card > .table-wrap { flex: 1 1 0; min-height: 0; max-height: none; }
+}
+
 /* cards */
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
 fieldset.card { margin: 0; }
@@ -188,6 +202,9 @@ details.adv summary { cursor: pointer; color: var(--muted); font-size: 12.5px; m
 .player-wrap video { width: 100%; height: 100%; display: block; }
 .player-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #aab; font-size: 13px; }
 
+/* Speaker button in the top corner, clear of the video's own controls */
+.player-sound { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; font-size: 16px; line-height: 1.2; }
+
 /* logs */
 .logbox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; font: 12px/1.5 var(--mono); max-height: 75vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .logbox .ERROR { color: var(--bad); } .logbox .WARN { color: var(--warn); } .logbox .DEBUG { color: var(--muted); }
@@ -245,6 +262,28 @@ label .datefield { display: flex; margin-top: 4px; }
 .scan-status.run { color: var(--warn); }
 /* Soft highlight for the row under the mouse in the Library */
 #lib-table tbody tr:hover td:not(.empty) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* Library: one line per cell, the full text is in the tooltip; column widths can be dragged */
+#lib-table { table-layout: fixed; min-width: 860px; }
+#lib-table.sized { min-width: 0; }
+#lib-table col[data-col="title"] { width: 28%; }
+#lib-table col[data-col="folder"] { width: 15%; }
+#lib-table col[data-col="type"] { width: 13%; }
+#lib-table col[data-col="duration"] { width: 8%; }
+#lib-table col[data-col="category"] { width: 9%; }
+#lib-table col[data-col="rights"] { width: 10%; }
+#lib-table col[data-col="checks"] { width: 10%; }
+#lib-table col[data-col="acts"] { width: 7%; }
+#lib-table th, #lib-table td:not(.empty) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lib-table td .sub { margin-inline-start: 8px; }
+#lib-table .with-thumb { align-items: center; }
+#lib-table .lib-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#lib-table .flags { display: inline; }
+/* dir="auto": a left-to-right text in a right-to-left table is cut at its own end; it stays on the table's side. */
+html[dir="rtl"] #lib-table [dir="auto"] { text-align: right; }
+#lib-table .flags .badge + .badge, #lib-table td .badge.ar { margin-inline-start: 4px; }
+.col-grip { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: 8px; cursor: col-resize; touch-action: none; border-inline-end: 2px solid var(--line); }
+.col-grip:hover, .col-grip:focus-visible, .col-grip.drag { border-inline-end-color: var(--accent); }
 
 /* Channel branding: file cards */
 .brand-card h2 { margin-bottom: 4px; }
@@ -380,6 +419,16 @@ label .datefield { display: flex; margin-top: 4px; }
 .attn-tw .thumb.attn-pic { width: 160px; height: 90px; min-width: 160px; }
 .attn-tw.big, .attn-tw.big .thumb.attn-big { width: 100%; }
 .attn-date { position: absolute; inset-inline-end: 4px; bottom: 4px; line-height: 1.2; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .68); color: #fff; pointer-events: none; }
+/* "Next air date" column at the end of each item */
+.attn-colhead { display: flex; justify-content: flex-end; padding: 0 13px 4px; }
+.attn-air { flex: none; width: 8.5em; text-align: end; font-variant-numeric: tabular-nums; }
+.attn-chips { flex-basis: 100%; margin: 0; }
+@media (max-width: 700px) {
+  .attn-colhead { display: none; }
+  .attn-air { width: 100%; text-align: start; }
+  .attn-air:empty { display: none; }
+  .attn-air[data-label]::before { content: attr(data-label) ': '; color: var(--muted); }
+}
 .attn-types { border-inline-start-color: var(--accent); }
 .attn-type { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .attn-types select { width: auto; }

@@ -5,11 +5,54 @@
 // ---------------------------------------------------------------- dashboard
 
 let hls = null, hlsRetry = null, nativeHls = false;
+
+// ---- preview sound
+// Browsers only let a page start a video by itself when it is muted, so the preview always starts
+// muted. The speaker choice is remembered in this browser; a remembered "sound on" is applied once
+// the person has clicked or pressed a key on the page (before that the browser would pause the video).
+const SOUND_KEY = 'pcr.preview.sound';
+const psound = { on: false, muted: true };
+try { psound.on = localStorage.getItem(SOUND_KEY) === '1'; } catch { /* storage unavailable */ }
+function setPlayerMuted(muted) {
+    psound.muted = muted;
+    $('#player').muted = muted;
+    drawPlayerSound();
+}
+function savePlayerSound(on) {
+    psound.on = on;
+    try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+}
+function drawPlayerSound() {
+    const b = $('#player-sound'), label = psound.muted ? T('Turn the preview sound on') : T('Mute the preview');
+    b.textContent = psound.muted ? '🔇' : '🔊';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.hidden = !(hls || nativeHls) || !$('#player-msg').hidden;
+}
+const applyPlayerSound = () => { if (psound.on && psound.muted && (hls || nativeHls)) setPlayerMuted(false); };
+function autoplayPreview() {
+    setPlayerMuted(true);
+    const started = $('#player').play();
+    // Refused: the video's own play button stays, as before.
+    if (started) started.then(() => { if (navigator.userActivation?.hasBeenActive) applyPlayerSound(); }).catch(() => {});
+}
+$('#player-sound').addEventListener('click', () => { savePlayerSound(psound.muted); setPlayerMuted(!psound.muted); });
+// Mute and unmute with the video's own controls count as a choice too.
+$('#player').addEventListener('volumechange', () => {
+    const m = $('#player').muted;
+    if (m === psound.muted) return;
+    psound.muted = m;
+    savePlayerSound(!m);
+    drawPlayerSound();
+});
+for (const ev of ['click', 'keydown']) document.addEventListener(ev, (e) => { if (!e.target.closest?.('.player-wrap')) applyPlayerSound(); });
+
 function stopPlayer() {
     clearTimeout(hlsRetry);
     hlsRetry = null;
     if (hls) { hls.destroy(); hls = null; }
     if (nativeHls) { const v = $('#player'); v.removeAttribute('src'); v.load(); nativeHls = false; }
+    drawPlayerSound();
 }
 function renderDashboard() {
     renderStatus();
@@ -123,16 +166,19 @@ function setupPlayer(url) {
         hls = new Hls({ liveSyncDurationCount: 3 });
         hls.loadSource(url);
         hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, autoplayPreview);
         hls.on(Hls.Events.ERROR, (_, d) => {
             if (!d.fatal) return;
             msg.hidden = false;
             msg.textContent = T('Waiting for the first HLS segments…');
+            drawPlayerSound();
             clearTimeout(hlsRetry);
             hlsRetry = setTimeout(() => { hlsRetry = null; if (!$('#view-dashboard').hidden) setupPlayer(); }, 4000);
         });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = url;
         nativeHls = true;
+        autoplayPreview();
     } else {
         msg.hidden = false;
         msg.textContent = T('This browser cannot play HLS (hls.js did not load).');

@@ -12,7 +12,7 @@ const R = require('./registry');
 // and the capture bridge to the live input. The bridge never starts by itself (not at panel
 // start, not by the boot watchdog); it stops with Stop or when ffmpeg ends. A panel restart
 // or crash does not stop it: the next panel finds it (red bar with Stop). Its log is logs\capture.log; the stream URL is never logged or sent to the page.
-const CAP = require('./capture.js');
+const CAP = require('../capture.js');
 const CAPTURE_DIR = path.join(R.core.DATA_DIR, 'capture');
 const CAPTURE_LOG = process.env.PANEL_CAPTURE_LOG || path.join(path.dirname(R.core.LOG_FILE), 'capture.log');
 const CAPTURE_MOCK = process.env.PANEL_CAPTURE_MOCK || '';

@@ -407,7 +407,7 @@ async function updateSelectionCount() {
     try {
         const skip = $('#gen-skip-flagged').checked;
         const cleared = $('#gen-cleared').checked;
-        const r = await localJson('POST', '/local/media/count', { folders, extensions: [...S.formats], skip_flagged: skip, require_cleared: cleared, skip_issues: $('#gen-skip-issues').checked, only_169: $('#gen-169').checked, date: $('#pl-date').value });
+        const r = await localJson('POST', '/local/media/count', { folders, extensions: [...S.formats], skip_flagged: skip, require_cleared: cleared, skip_issues: $('#gen-skip-issues').checked, shape: $('#gen-shape').value, date: $('#pl-date').value });
         if (seq !== updateSelectionCount.seq) return;
         const fmts = Object.entries(r.by_format).sort((a, b) => b[1] - a[1]).map(([e, n]) => `${e} ${n}`).join(' · ');
         el.replaceChildren(...[
@@ -422,6 +422,7 @@ async function updateSelectionCount() {
                 : T('{not_cleared} of them not rights-cleared', { not_cleared: r.not_cleared })),
             r.skipped_issues ? h('div', { class: 'small' }, T('{skipped_issues} with problems found by the analysis, excluded', { skipped_issues: r.skipped_issues })) : null,
             r.skipped_not_169 ? h('div', { class: 'small' }, T('{count} not 16:9, excluded', { count: n0(r.skipped_not_169) })) : null,
+            r.skipped_vertical ? h('div', { class: 'small' }, T('{count} vertical, excluded', { count: n0(r.skipped_vertical) })) : null,
             r.skipped_hidden ? h('div', { class: 'small' }, T('{count} (Needs attention), excluded', { count: plural(r.skipped_hidden, 'hidden file', 'hidden files') })) : null,
         ].filter(Boolean));
         el.classList.toggle('muted', r.clips === 0);
@@ -430,7 +431,7 @@ async function updateSelectionCount() {
 $('#gen-skip-flagged').addEventListener('change', updateSelectionCount);
 $('#gen-cleared').addEventListener('change', updateSelectionCount);
 $('#gen-skip-issues').addEventListener('change', () => { updateSelectionCount(); renderWindowHint(); });
-$('#gen-169').addEventListener('change', updateSelectionCount);
+$('#gen-shape').addEventListener('change', updateSelectionCount);
 
 // Generator settings shared by Generate and Fill.
 // ---- broadcast window ----

@@ -102,6 +102,9 @@ also replace single texts of a shipped language. Details: `tools\i18n\TRANSLATIN
 - **Back / Next / Reset to schedule**: jump within the playlist. Reset returns to the item
   the clock says should be playing.
 - **Preview**: the HLS preview of the output, available while the output is the local preview.
+  It starts by itself without sound. The speaker button turns the sound on or off; the choice is
+  remembered in this browser. After the page is opened again, the sound comes back with your first
+  click or key press, because browsers do not let a page start with sound.
   While streaming to an external service, watch the stream there instead.
 
 Every Start, Stop and Restart sent from this page is recorded for resume after a reboot
@@ -181,8 +184,8 @@ Nothing is saved until you press **Save**.
 
 Builds a full day from the media on the right. Choose the source (ticked folders in the media
 list, or a template that mixes categories by weight), then the options: shuffle, skip files
-flagged for conforming, only rights-cleared clips, skip clips with analysis problems, only 16:9,
-add branding (rules on the Channel branding page), the broadcast window (full day, or a custom
+flagged for conforming, only rights-cleared clips, skip clips with analysis problems, the shape (16:9 only, Skip
+vertical to leave out clips taller than wide, or Any), add branding (rules on the Channel branding page), the broadcast window (full day, or a custom
 start and end with the off-air slate outside it), an optional live slot inside the window,
 "avoid clips aired in the last N days", and "same artist at least N hours apart".
 
@@ -226,6 +229,10 @@ Save day, Save block and Save as copy write the result; Close discards.
 
 Every clip in `library.csv` with its metadata. Filters by folder, file type, rights, category,
 analysis result, picture shape and language; search by title, performer or path.
+
+- Each cell is one line; point at it to see the full text. Drag the line at the end of a column
+  heading to change the width (double-click it to reset all columns). The widths are remembered in
+  this browser.
 
 - Click a clip for **Clip details**: title, performer, songwriters, category, rights for streaming
   (Unknown / Cleared / Blocked, with expiry and note), language, explicit flag, tags, notes, the
@@ -286,7 +293,10 @@ in a spreadsheet) or JSON; confirmed songs inside clips are included as works wi
   connects it takes over the playout; when it disconnects the schedule resumes. "This PC only"
   accepts local sources; "All interfaces" accepts the network (allow the port in Windows Firewall).
 - **Capture devices on this PC**: send a camera and microphone connected to this PC to a listener.
-  Pick the devices like in a video call, check the preview, press **Send to live input**. The bridge
+  Pick the devices like in a video call, check the preview, press **Send to live input** and
+  confirm with **Go live**: the broadcast leaves the playlist and shows this input until you press
+  **Stop live input**. If playout is not running, the input goes on air when it is started. A
+  listener that is switched off has its own **Enable it…** button. The bridge
   keeps running even if the panel restarts; the next panel shows it with a Stop button. Log:
   `logs\capture.log`.
 
@@ -312,6 +322,12 @@ Files that need a decision: problem files from the analysis, identical copies in
 odd shapes, songs to confirm, and so on. **Hide** takes a file out of the Library, Generate, the
 browser and the analysis until you unhide it; **Keep as is** clears an item. Nothing in the media
 folder is changed; to fix or delete a file use Show in folder and do it yourself.
+
+- **Problem files** has filter buttons with counts: All, Serious, Warning, and one for each type of
+  problem in the list (Silent, Combed, Clipping, Level and so on). Level means too quiet or too loud.
+- **Next air date** is the first date the clip is in a saved playlist, from today to 6 days ahead
+  (the same days as **On air soon**). It is empty when the clip is not scheduled in those days. The
+  clip on air now is first, then the soonest date, then serious problems before warnings.
 
 ### Send feedback
 

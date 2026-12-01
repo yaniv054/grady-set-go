@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 (2026-12-01)
+
+- Program: the date bar and the settings column on the right stay in view while the playlist scrolls, and the playlist is as tall as that column, so there is no empty gap under the shorter one. On narrow windows the columns still stack.
+- Dashboard: the preview starts by itself, without sound. A speaker button turns the sound on or off, and the choice is remembered in the browser. If the browser does not allow it to start, the play button is there as before.
+- Generate: "Only 16:9 clips" is now "Shape": 16:9 only, Skip vertical (leaves out clips taller than wide) or Any. Requests with the old option still work (on = 16:9 only, off = Any). Saved blocks and templates are not affected.
+- Library: each table cell is one line, with the full text in a tooltip. Column widths can be dragged and are remembered in the browser; double-click a column line to reset them. The page no longer scrolls sideways at 1366 pixels.
+- Live input: "Send to live input" always asks the same question, and while the input is being sent the button is "Stop live input". A listener that is switched off is enabled only with its own button.
+- Live input, fixed: the panel could not list cameras and microphones ("panel error"), so capture devices did not work in 0.1.0.
+- Needs attention: filter buttons with counts in Problem files (All, Serious, Warning and each type of problem in the list), and a "Next air date" column (saved playlists from today to 6 days ahead). The soonest date is first, then serious problems before warnings.
+- The install files have new names, so the uninstaller can't be started by mistake: `1 - INSTALL.cmd`, `2 - UPDATE.cmd` and `maintenance\UNINSTALL.cmd`. An update from 0.1.0 moves the old three files into the backup folder.
+- New texts in all languages (machine-translated).
+
 ## 0.1.0 (2026-11-11)
 
 

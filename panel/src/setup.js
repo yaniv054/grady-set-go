@@ -151,7 +151,7 @@ async function runAction(body) {
             mergeConfig({ engine_url: u.origin });
         }
         const exe = path.join(installRoot, 'app', 'bin', 'ffplayout.exe');
-        if (!fs.existsSync(exe) && !dry) throw R.blocks.reqErr('ffplayout.exe was not found in app\\bin. Run 00 START HERE.cmd or put it there.');
+        if (!fs.existsSync(exe) && !dry) throw R.blocks.reqErr('ffplayout.exe was not found in app\\bin. Run "1 - INSTALL.cmd" or put it there.');
         cmd = { file: 'powershell', args: ps(path.join(installRoot, 'start-ffplayout.ps1')), visible: false };
     } else if (body.action === 'get_ffmpeg_libs') {
         const script = path.join(installRoot, 'tools', 'install.js');

@@ -76,7 +76,7 @@ const genParams = (date, avoid = [], length_s, start_off = 0, branding_set = '')
     template: currentTemplate(), no_repeat_days: Math.max(0, Number($('#gen-norepeat').value) || 0),
     artist_gap_s: Math.max(0, Number($('#gen-artist-gap').value) || 0) * 3600,
     skip_issues: $('#gen-skip-issues').checked,
-    only_169: $('#gen-169').checked,
+    shape: $('#gen-shape').value,
     branding: $('#gen-brand').checked,
     branding_set,
     start_s: ((parseHms(S.config.playlist.day_start) || 0) + start_off) % 86400,
@@ -89,6 +89,7 @@ const noFilesMsg = (r) => T('No usable files: {v} found, {v2} not in the selecte
     (r.skipped_no_category ? T(', {skipped_no_category} not in the template\'s categories', { skipped_no_category: r.skipped_no_category }) : '') +
     (r.skipped_issues ? T(', {skipped_issues} with problems found by the analysis', { skipped_issues: r.skipped_issues }) : '') +
     (r.skipped_not_169 ? T(', {skipped_not_169} not 16:9', { skipped_not_169: r.skipped_not_169 }) : '') +
+    (r.skipped_vertical ? T(', {skipped_vertical} vertical', { skipped_vertical: r.skipped_vertical }) : '') +
     (r.skipped_hidden ? T(', {skipped_hidden} hidden (Needs attention)', { skipped_hidden: r.skipped_hidden }) : '') +
     (r.skipped_rights ? T(' (mark clips as cleared in Library, or untick “Only clips with YouTube rights cleared”).') : '.');
 
@@ -133,6 +134,7 @@ $('#gen-run').addEventListener('click', async () => {
             (r.skipped_flagged ? T(' · {skipped_flagged} skipped (flagged)', { skipped_flagged: r.skipped_flagged }) : '') +
             (r.skipped_rights ? T(' · {skipped_rights} skipped (rights not cleared)', { skipped_rights: r.skipped_rights }) : '') +
             (r.skipped_not_169 ? T(' · {count} not 16:9', { count: n0(r.skipped_not_169) }) : '') +
+            (r.skipped_vertical ? T(' · {count} vertical', { count: n0(r.skipped_vertical) }) : '') +
             (r.skipped_duplicates ? T(' · {count} ignored', { count: Tn('{n} duplicate copy', '{n} duplicate copies', r.skipped_duplicates) }) : '');
         if ($('#gen-brand').checked) {
             const miss = (r.brand_missing || []).map((t) => BRAND_INFO[t]?.[0] || t);

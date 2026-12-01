@@ -3,7 +3,7 @@
 //
 // Updates the program files of an install, with a backup that can be restored.
 //
-//   01 UPDATE.cmd   (finds the install, asks to confirm; the unzipped new version is the folder it runs from)
+//   2 - UPDATE.cmd   (finds the install, asks to confirm; the unzipped new version is the folder it runs from)
 //   node update.js --root C:\Playout --package C:\Temp\grady-set-go-0.2.0 [--config <file>] [--dry-run] [--yes]
 //   node update.js --root C:\Playout --restore latest [--with-data]
 //   node update.js --root C:\Playout --list
@@ -12,8 +12,8 @@
 // --config    a config.json to install when the install has none (never replaces an existing one)
 // --restore   puts the program files of a backup back ("latest" or a folder name under backup\)
 //
-// Replaced: panel\ (except state.json), tools\ (except whisper\bin and whisper\models), the .ps1 scripts
-// and the documents in the install folder. Never touched: config.json, data\, logs\, playlists\, storage\,
+// Replaced: panel\ (except state.json), tools\ (except whisper\bin and whisper\models), maintenance\, the
+// .cmd and .ps1 scripts (files with old names go to the backup too) and the documents in the install folder. Never touched: config.json, data\, logs\, playlists\, storage\,
 // public\, app\ (ffplayout), library.csv, backup\. Old program files are MOVED into
 // backup\update-<time>\program\, nothing is deleted. ffplayout is never stopped: the channel stays on air.
 // If the new panel does not answer within 40 seconds, the old files are put back automatically.
@@ -30,6 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (m) => console.log(m);
 const die = (m) => { console.error(`\nStopped: ${m}`); process.exit(1); };
 
+const PROGRAM_DIRS = ['panel', 'tools', 'maintenance'];
 const ROOT_SCRIPTS = /\.(ps1|cmd)$/i;
 const ROOT_DOCS = new Set(['MANUAL.md', 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE', 'VERSION', 'config.example.json']);
 const isRootProgramFile = (name) => ROOT_SCRIPTS.test(name) || ROOT_DOCS.has(name);
@@ -50,7 +51,7 @@ function walk(dir, base, out = []) {
 // Relative paths of the program files in a folder (an install or an unzipped package).
 function programFiles(dir) {
     const out = [];
-    for (const top of ['panel', 'tools']) { const d = path.join(dir, top); if (fs.existsSync(d)) walk(d, top, out); }
+    for (const top of PROGRAM_DIRS) { const d = path.join(dir, top); if (fs.existsSync(d)) walk(d, top, out); }
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) if (e.isFile() && isRootProgramFile(e.name)) out.push(e.name);
     return out;
 }
@@ -124,7 +125,7 @@ function swapProgram(root, aside, restoreFrom) {
     const current = programFiles(root);
     for (const rel of current) moveFile(path.join(root, rel), path.join(aside, rel));
     if (restoreFrom) for (const rel of restoreFrom.files) moveFile(path.join(restoreFrom.dir, rel), path.join(root, rel));
-    for (const top of ['panel', 'tools']) pruneEmptyDirs(path.join(root, top));
+    for (const top of PROGRAM_DIRS) pruneEmptyDirs(path.join(root, top));
 }
 
 async function restore(root, backupDir, { withData, why }) {

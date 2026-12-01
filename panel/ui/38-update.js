@@ -20,7 +20,7 @@ async function updateNotice() {
             h('ol', {}, [
                 h('li', {}, T('Download the zip from the release page.')),
                 h('li', {}, T('Extract it to a new folder.')),
-                h('li', {}, T('Run "01 UPDATE.cmd" in that folder and follow the questions.')),
+                h('li', {}, T('Run "2 - UPDATE.cmd" in that folder and follow the questions.')),
             ]),
             notes ? h('pre', { class: 'small muted', style: 'white-space:pre-wrap;max-height:10em;overflow:auto' }, notes) : null,
         ].filter(Boolean), { ok: T('Open release page') });
